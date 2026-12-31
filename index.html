@@ -137,14 +137,33 @@
     background: rgba(209, 169, 60, 0.22);
     border-color: var(--gold);
     color: var(--gold);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.65);
   }
 
   .top-btn svg {
     width: 16px;
     height: 16px;
     fill: currentColor;
+  }
+
+  #audioBtn {
+    justify-content: center;
+    white-space: nowrap;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .audio-label {
+    display: inline-grid;
+  }
+
+  .audio-label > span {
+    grid-area: 1 / 1;
+  }
+
+  .audio-sizer {
+    visibility: hidden;
   }
 
   .map-tooltip {
@@ -270,12 +289,12 @@
 
   @keyframes pulseRing {
     0% {
-      r: 11px;
+      r: 13px;
       opacity: 0.95;
       stroke-width: 2.5px;
     }
     100% {
-      r: 32px;
+      r: 34px;
       opacity: 0;
       stroke-width: 0.5px;
     }
@@ -286,6 +305,24 @@
     stroke: var(--gold);
     animation: pulseRing 1.3s infinite ease-out;
     pointer-events: none;
+  }
+
+  @keyframes clickRipple {
+    from {
+      r: 8px;
+      opacity: 1;
+    }
+    to {
+      r: 36px;
+      opacity: 0;
+    }
+  }
+
+  .click-ripple {
+    fill-opacity: 0.35;
+    stroke-width: 2.5px;
+    pointer-events: none;
+    animation: clickRipple 0.65s ease-out forwards;
   }
 
   .muted a,
@@ -325,12 +362,16 @@
     opacity: 0.45;
   }
 
-  .legend-dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    display: inline-block;
-    border: 1px solid rgba(0,0,0,0.5);
+  .legend-marker {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    display: block;
+    transition: transform 0.2s ease;
+  }
+
+  .legend-item:hover .legend-marker {
+    transform: scale(1.12);
   }
 
   .off-tag {
@@ -445,7 +486,7 @@
     display: grid;
     grid-auto-flow: column;
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(var(--rows, 9), auto);
+    grid-template-rows: repeat(var(--summary-rows, 10), auto);
     gap: 4px 45px;
   }
 
@@ -592,32 +633,32 @@
     fill: transparent;
   }
 
-  .pin circle.marker {
-    stroke: #fff;
-    stroke-width: 1.5;
-    transition: filter 0.15s ease, stroke-width 0.15s ease;
+  .pin .marker-dot {
+    filter: none;
+    transition: filter 0.15s ease;
   }
 
-  .pin:hover circle.marker,
-  .pin:focus circle.marker {
-    filter: brightness(1.3);
-    stroke-width: 3;
+  .pin:hover .marker-dot,
+  .pin:focus .marker-dot {
+    filter: brightness(1.25);
   }
 
   .pin text {
     font-family: var(--font-body);
+    font-weight: 600;
     user-select: none;
   }
 
   .pin text.label-halo {
-    fill: #000;
-    stroke: #000;
+    fill: #140e06;
+    stroke: #140e06;
     stroke-width: 4;
+    stroke-linejoin: round;
     paint-order: stroke;
   }
 
   .pin text.label-ink {
-    fill: #FFF;
+    fill: #F6E7BE;
   }
 
   .pin.is-next text.label-halo,
@@ -859,7 +900,7 @@
   </a>
 
   <a href="https://www.moddb.com/mods/full-invasion-3" target="_blank" class="top-btn">
-    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1-.9 2-2 2-2v-1-12c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v10c0 1.1-.9 2-2 2z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h6l-2 2v1h8v-1l-2-2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 11H4V5h16v9z"/></svg>
     <span>ModDB</span>
   </a>
 
@@ -868,20 +909,22 @@
     <span>Discord</span>
   </a>
 
-  <a href="https://www.youtube.com/watch?v=TOEu0cLtrWw" target="_blank" class="top-btn">
+  <a href="https://www.youtube.com/watch?v=Y_SurszHVOc" target="_blank" class="top-btn">
     <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
     <span>Trailer</span>
   </a>
 
   <button class="top-btn" id="audioBtn">
-    <span>🎵 Music: ON</span>
+    <span class="audio-label">
+      <span id="audioText">🎵 Music: ON</span>
+      <span class="audio-sizer" aria-hidden="true">🎵 Music: OFF</span>
+    </span>
   </button>
 </div>
 
 <header>
   <h1 class="fi-title"><span class="text-white">FULL INVASION</span> <span class="text-red">3</span></h1>
   <div class="subtitle-main">Campaign Map - Across the Lands</div>
-  <p class="subtitle-desc">Select a marker to view detailed information about the event</p>
 </header>
 
 <div class="map-wrap">
@@ -894,19 +937,25 @@
 
   <div class="legend">
     <span class="legend-item" data-status="unvisited">
-      <span class="legend-dot" style="background:var(--red)"></span>
+      <svg class="legend-marker" viewBox="0 0 28 28" aria-hidden="true">
+        <g transform="translate(14 14)"><path d="M0-10L9-5V5L0 10L-9 5V-5Z" fill="#1b130a" stroke="#ff6b5e" stroke-width="1.5"/><path d="M0-5L4.5-2.5V2.5L0 5L-4.5 2.5V-2.5Z" fill="#d62828"/></g>
+      </svg>
       Upcoming
       <span class="off-tag"></span>
     </span>
 
     <span class="legend-item" data-status="won">
-      <span class="legend-dot" style="background:var(--green)"></span>
+      <svg class="legend-marker" viewBox="0 0 28 28" aria-hidden="true">
+        <g transform="translate(14 14)"><path d="M0-10L9-5V5L0 10L-9 5V-5Z" fill="#1b130a" stroke="#8fe08f" stroke-width="1.5"/><path d="M0-5L4.5-2.5V2.5L0 5L-4.5 2.5V-2.5Z" fill="#3e9b4a"/></g>
+      </svg>
       Victory
       <span class="off-tag"></span>
     </span>
 
     <span class="legend-item" data-status="lost">
-      <span class="legend-dot" style="background:var(--purple)"></span>
+      <svg class="legend-marker" viewBox="0 0 28 28" aria-hidden="true">
+        <g transform="translate(14 14)"><path d="M0-10L9-5V5L0 10L-9 5V-5Z" fill="#1b130a" stroke="#d3a6f0" stroke-width="1.5"/><path d="M0-5L4.5-2.5V2.5L0 5L-4.5 2.5V-2.5Z" fill="#8b5ba8"/></g>
+      </svg>
       Defeat
       <span class="off-tag"></span>
     </span>
@@ -1029,6 +1078,7 @@ window.addEventListener('scroll', () => {
 updateSignatureOpacity();
 
 const audioBtn = document.getElementById('audioBtn');
+const audioText = document.getElementById('audioText');
 const bgAudio = document.getElementById('bgAudio');
 const clickSfx = document.getElementById('clickSfx');
 const sfx2Audio = document.getElementById('sfx2Audio');
@@ -1040,16 +1090,16 @@ bgAudio.volume = 0.35;
 
 bgAudio.play().catch(() => {
   isPlaying = false;
-  audioBtn.querySelector('span').textContent = '🎵 Music: OFF';
+  audioText.textContent = '🎵 Music: OFF';
 });
 
 audioBtn.addEventListener('click', () => {
   if (isPlaying) {
     bgAudio.pause();
-    audioBtn.querySelector('span').textContent = '🎵 Music: OFF';
+    audioText.textContent = '🎵 Music: OFF';
   } else {
     bgAudio.play().then(() => {
-      audioBtn.querySelector('span').textContent = '🎵 Music: ON';
+      audioText.textContent = '🎵 Music: ON';
     }).catch(err => console.log("Autoplay blocked", err));
   }
 
@@ -1161,25 +1211,25 @@ function animateSparks() {
 animateSparks();
 
 const locations = [
-  { "name": "Westblick", "x": 604, "y": 719, "status": "unvisited", "eventDate": "To be announced", "info": "The largest fort and stronghold of the southern coast. The extensive fortress is a great position for defenders, and if everything else fails, they can even hold the dungeon, hoping they won't end up there.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Khemri", "x": 851, "y": 785, "status": "unvisited", "eventDate": "To be announced", "info": "Sandy Bones, City of Kings, was once the capital of the empire of the Tomb King Settra. If the defenders fail to protect the fountains and the ravine, they will have to fall back to the coast and defend the shipwreck.", "factions": [], "topPlayers": [{ "name": "Player one", "stat": "15 kills" }, { "name": "Player two", "stat": "22 kills" }], "screenshots": [] },
-  { "name": "Norheim", "x": 908, "y": 33, "status": "unvisited", "eventDate": "To be announced", "info": "The axe is the answer, no matter the question. For once, maybe put on some armor, it's quite cold here. This large northern city has a recently expanded harbor district, added in the last update. The area around the city is fairly open, but inside the city infantry and ranged units can defend the gates.", "factions": [], "topPlayers": [{ "name": "Player one", "stat": "38 kills" }, { "name": "Player two", "stat": "33 kills" }], "screenshots": [] },
-  { "name": "Hararu", "x": 1040, "y": 527, "status": "unvisited", "eventDate": "To be announced", "info": "The frontier of the desolate wastelands, where the dark lands begin. The large open space gives all formations freedom, and defenders have plenty of siege engines at their disposal, but they must also be careful of hostile forces.", "isNext": false, "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Mecalovea", "x": 844, "y": 143, "status": "unvisited", "eventDate": "To be announced", "info": "A multi-level coastal fortress and the gateway to the northern lands. A great place to defend with infantry formations. A naval blockade cuts off any reinforcements while the enemy fleet lands more and more invaders. Keep the high ground! It's all that matters, and it belongs to the defenders: they hold the fortress on the hill, so they stand above the enemy.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Butterlord Bastion", "x": 435, "y": 443, "status": "unvisited", "eventDate": "To be announced", "info": "A mighty fortress overlooking the lake. Butter lovers are welcome.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Ruins of Basamu", "x": 972, "y": 725, "status": "unvisited", "eventDate": "To be announced", "info": "Among the sands and sparse vegetation lie the ruins of Basamu. The large open space gives all formations freedom, but defenders must also watch their flanks. On the horizon, shimmering in every shade of the sun, you can see the chew chew train that boosts the defenders' morale.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Coastal Cliffs", "x": 515, "y": 278, "status": "unvisited", "eventDate": "To be announced", "info": "An absolute classic. The beach is wide, open and flat, a good position to hold for both cavalry and infantry formations. Defenders also have catapults and ballistae at their disposal, which will come in handy against incoming enemy ships. The last stand is the cave sealed off by a palisade.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Swamped", "x": 882, "y": 409, "status": "unvisited", "eventDate": "To be announced", "info": "Protect the swamp (as somebody once told you). It is not a large area, so infantry formations will be needed to stop the enemy at key points, supported by ranged units and ballistae.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Castrum", "x": 751, "y": 438, "status": "unvisited", "eventDate": "To be announced", "info": "A small settlement on the edge of a swamp. Plenty of room for all formations and ballistae. Infantry formations must stay united to hold the palisades!", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Risto", "x": 303, "y": 710, "status": "unvisited", "eventDate": "To be announced", "info": "A beautiful southern valley. When the invasion is over, the defenders will retire here, but until then they must drive back the invading hordes that disturb their peace. Open space, good for all formations.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Rocca Calascio", "x": 715, "y": 329, "status": "unvisited", "eventDate": "To be announced", "info": "The open space around the small castle makes the enemy an excellent target for ranged units and ballistae. Under the cover of night, however, they will try to slip through to the walls. A large, open space, ideal for cavalry.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Loberg Castle", "x": 619, "y": 527, "status": "unvisited", "eventDate": "To be announced", "info": "One of the largest fortresses of the central lands. The thick walls and gates provide excellent cover, and defenders should try to hold them for as long as possible.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Dreadstone", "x": 1122, "y": 341, "status": "unvisited", "eventDate": "To be announced", "info": "Deep in the dark lands, a place of dark rituals and pacts with evil spirits. Small islets are connected by old, narrow stone bridges. Space is very limited, so formations will have to focus on defending the forts and closing off the bridges.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Arbor Montis", "x": 317, "y": 428, "status": "unvisited", "eventDate": "To be announced", "info": "Glorious defense in the forest highlands. Keep the sacred grove and the ancient tree safe! Space for cavalry is limited, but ranged and infantry formations will find plenty of good positions here.", "isNext": true, "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Fort Zona", "x": 110, "y": 467, "status": "unvisited", "eventDate": "To be announced", "info": "Surrounded by the sea, the remnants of the defenders are trapped on a small island with two small old forts, while enemy ships attack and flank the island from both sides. Defenders have ballistae and catapults at their disposal, so use them wisely!", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Arcadia", "x": 496, "y": 700, "status": "unvisited", "eventDate": "To be announced", "info": "The old imperial city stands in flames, and the remaining defenders must stop the enemy landing from reaching the city while the enemy fleet keeps growing. Losing a position on the wall will be costly here.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Sea Fortress", "x": 155, "y": 745, "status": "unvisited", "eventDate": "To be announced", "info": "A great comeback! The first map converted from Full Invasion Osiris to Full Invasion 3. Control of this island fortress is crucial for the sea routes leading south. This is not a place for cavalry, but infantry formations can hold inside the town or in the fortress itself.", "factions": [], "topPlayers": [], "screenshots": [] },
-  { "name": "Motte and Bailey", "x": 614, "y": 372, "status": "unvisited", "eventDate": "To be announced", "info": "The newest map, added in version v0.4. A wooden keep on a hill at the end of the old road. Hold the motte and do not let them overrun the bailey. These fields belong to the defenders! Plenty of room for all formations.", "factions": [], "topPlayers": [], "screenshots": [] }
+  { "name": "Westblick", "x": 618, "y": 719, "status": "unvisited", "eventDate": "To be announced", "info": "The largest fort and stronghold on the southern coast. The extensive fortress is a great position, and if everything else fails, we can even fall back to the dungeon - hoping we won't end up there ourselves after the battle.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Khemri", "x": 877, "y": 799, "status": "unvisited", "eventDate": "To be announced", "info": "Sandy Bones, City of Kings, was once the capital of the empire of the Tomb King Settra. If we fail to protect the fountains and the ravine, we will have to fall back to the coast and defend the shipwreck.", "factions": [], "topPlayers": [{ "name": "Player one", "stat": "15 kills" }, { "name": "Player two", "stat": "22 kills" }], "screenshots": [] },
+  { "name": "Norheim", "x": 908, "y": 33, "status": "unvisited", "eventDate": "To be announced", "info": "The axe is the answer, no matter the question. For once, maybe put on some armor - it's quite cold here. This large northern city has a recently expanded harbor district, added in the last update. The area around the city is fairly open, but inside the city our infantry and ranged units can defend the gates.", "factions": [], "topPlayers": [{ "name": "Player one", "stat": "38 kills" }, { "name": "Player two", "stat": "33 kills" }], "screenshots": [] },
+  { "name": "Hararu", "x": 1048, "y": 537, "status": "unvisited", "eventDate": "To be announced", "info": "The frontier of the desolate wastelands, where the dark lands begin. The large open space gives all formations freedom, and we have plenty of siege engines at our disposal, but we must also be careful of hostile forces.", "isNext": false, "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Mecalovea", "x": 844, "y": 143, "status": "unvisited", "eventDate": "To be announced", "info": "A multi-level coastal fortress and the gateway to the northern lands - a great place to defend with infantry formations. The enemy fleet keeps landing more and more invaders while a naval blockade cuts off our reinforcements. Keep the high ground! It's all that matters, and the hill is ours: we hold the fortress up there, so we stand above the enemy.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Butterlord Bastion", "x": 435, "y": 448, "status": "unvisited", "eventDate": "To be announced", "info": "A mighty fortress overlooking the lake. We fight not for our own glory, but for the glory of Butters everywhere.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Ruins of Basamu", "x": 1004, "y": 740, "status": "unvisited", "eventDate": "To be announced", "info": "Among the sands and sparse vegetation lie the ruins of Basamu. The large open space gives all formations freedom, but we must also watch our flanks. On the horizon, shimmering in every shade of the sun, we can see the chew chew train that boosts our morale.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Coastal Cliffs", "x": 515, "y": 278, "status": "unvisited", "eventDate": "To be announced", "info": "An absolute classic. The beach is wide, open and flat - a good position to hold for both cavalry and infantry formations. We also have catapults and ballistae at our disposal, which will come in handy against incoming enemy ships. Our last stand is the cave sealed off by a palisade.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Swamped", "x": 882, "y": 409, "status": "unvisited", "eventDate": "To be announced", "info": "Protect the swamp (as somebody once told you). It is not a large area, so we will need infantry formations to stop the enemy at key points, supported by ranged units and ballistae.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Castrum", "x": 751, "y": 438, "status": "unvisited", "eventDate": "To be announced", "info": "A small settlement on the edge of a swamp. Plenty of room for all formations and ballistae. Our infantry formations must stay united to hold the palisades!", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Risto", "x": 303, "y": 710, "status": "unvisited", "eventDate": "To be announced", "info": "A beautiful southern valley. When the invasion is over, we will retire here, but until then we must drive back the invading hordes that disturb our peace. Open space, good for all formations.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Rocca Calascio", "x": 717, "y": 329, "status": "unvisited", "eventDate": "To be announced", "info": "The open space around the small castle makes the enemy an excellent target for our ranged units and ballistae. Under the cover of night, however, they will try to slip through to the walls. A large, open space, ideal for cavalry.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Loberg Castle", "x": 627, "y": 527, "status": "unvisited", "eventDate": "To be announced", "info": "One of the largest fortresses of the central lands. The thick walls and gates provide excellent cover, and we should try to hold them for as long as possible.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Dreadstone", "x": 1135, "y": 341, "status": "unvisited", "eventDate": "To be announced", "info": "Deep in the dark lands, a place of dark rituals and pacts with evil spirits. Small islets are connected by old, narrow stone bridges. Space is very limited, so our formations will have to focus on defending the forts and closing off the bridges.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Arbor Montis", "x": 317, "y": 428, "status": "unvisited", "eventDate": "To be announced", "info": "We defend the forest highlands. Keep the sacred grove and the ancient tree safe! Space for cavalry is limited, but our ranged and infantry formations will find plenty of good positions here.", "isNext": true, "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Fort Zona", "x": 110, "y": 467, "status": "unvisited", "eventDate": "To be announced", "info": "Surrounded by the sea, the remnants of our forces are trapped on a small island with two small old forts, while enemy ships attack and flank the island from both sides. We have ballistae and catapults at our disposal, so use them wisely!", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Arcadia", "x": 496, "y": 700, "status": "unvisited", "eventDate": "To be announced", "info": "The old imperial city stands in flames, and we must stop the enemy landing from reaching the city while their fleet keeps growing. Losing a position on the wall will be costly here.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Sea Fortress", "x": 155, "y": 745, "status": "unvisited", "eventDate": "To be announced", "info": "A great comeback! The first map converted from Full Invasion Osiris to Full Invasion 3. Control of this island fortress is crucial for the sea routes leading south. This is not a place for cavalry, but our infantry formations can hold inside the town or in the fortress itself.", "factions": [], "topPlayers": [], "screenshots": [] },
+  { "name": "Motte and Bailey", "x": 614, "y": 372, "status": "unvisited", "eventDate": "To be announced", "info": "The newest map, added in version v0.4. A wooden keep on a hill at the end of the old road. Hold the motte and do not let them overrun the bailey. These fields are ours! They belonged to our fathers, and to the fathers of their fathers before them - and we will not give them up! Plenty of room for all formations.", "factions": [], "topPlayers": [], "screenshots": [] }
 
 
 
@@ -1196,6 +1246,12 @@ const STATUS_LABEL = {
   unvisited: "Upcoming",
   won: "Victory",
   lost: "Defeat"
+};
+
+const STATUS_DOT = {
+  unvisited: `<path d="M0-10L9-5V5L0 10L-9 5V-5Z" fill="#1b130a" stroke="#ff6b5e" stroke-width="1.5"/><path d="M0-5L4.5-2.5V2.5L0 5L-4.5 2.5V-2.5Z" fill="#d62828"/>`,
+  won: `<path d="M0-10L9-5V5L0 10L-9 5V-5Z" fill="#1b130a" stroke="#8fe08f" stroke-width="1.5"/><path d="M0-5L4.5-2.5V2.5L0 5L-4.5 2.5V-2.5Z" fill="#3e9b4a"/>`,
+  lost: `<path d="M0-10L9-5V5L0 10L-9 5V-5Z" fill="#1b130a" stroke="#d3a6f0" stroke-width="1.5"/><path d="M0-5L4.5-2.5V2.5L0 5L-4.5 2.5V-2.5Z" fill="#8b5ba8"/>`
 };
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -1255,6 +1311,20 @@ function hideTooltip() {
 
 const pinsG = document.getElementById("pins");
 
+function selectLocation(loc) {
+  hideTooltip();
+  const ripple = document.createElementNS(svgNS, "circle");
+  ripple.setAttribute("class", "click-ripple");
+  ripple.setAttribute("cx", loc.x);
+  ripple.setAttribute("cy", loc.y);
+  const light = `color-mix(in srgb, ${STATUS_COLOR[loc.status]} 78%, white)`;
+  ripple.style.fill = light;
+  ripple.style.stroke = light;
+  pinsG.appendChild(ripple);
+  ripple.addEventListener("animationend", () => ripple.remove());
+  openPanel(loc);
+}
+
 locations.forEach((loc) => {
   const g = document.createElementNS(svgNS, "g");
 
@@ -1276,18 +1346,17 @@ locations.forEach((loc) => {
   hit.setAttribute("class", "hit");
   hit.setAttribute("cx", loc.x);
   hit.setAttribute("cy", loc.y);
-  hit.setAttribute("r", "22");
+  hit.setAttribute("r", "10");
   hit.setAttribute("pointer-events", "all");
   g.appendChild(hit);
 
-  const circle = document.createElementNS(svgNS, "circle");
-  circle.setAttribute("class", "marker");
-  circle.setAttribute("cx", loc.x);
-  circle.setAttribute("cy", loc.y);
-  circle.setAttribute("r", "11");
-  circle.setAttribute("fill", STATUS_COLOR[loc.status]);
-  circle.setAttribute("pointer-events", "none");
-  g.appendChild(circle);
+  const marker = document.createElementNS(svgNS, "g");
+  marker.setAttribute("class", "marker-dot");
+  marker.setAttribute("pointer-events", "none");
+  marker.setAttribute("transform", `translate(${loc.x} ${loc.y})`);
+  marker.innerHTML = STATUS_DOT[loc.status];
+
+  g.appendChild(marker);
 
   const lines = wrapName(loc.name);
 
@@ -1296,7 +1365,7 @@ locations.forEach((loc) => {
 
     text.setAttribute("class", cls);
     text.setAttribute("x", loc.x);
-    text.setAttribute("y", loc.y + 27);
+    text.setAttribute("y", loc.y + 29);
     text.setAttribute("text-anchor", "middle");
     text.setAttribute("font-size", loc.isNext ? "11" : "13");
     text.setAttribute("pointer-events", "none");
@@ -1315,13 +1384,10 @@ locations.forEach((loc) => {
   g.addEventListener("mouseenter", (e) => showTooltip(e, loc));
   g.addEventListener("mousemove", moveTooltip);
   g.addEventListener("mouseleave", hideTooltip);
-  g.addEventListener("click", () => {
-    hideTooltip();
-    openPanel(loc);
-  });
+  g.addEventListener("click", () => selectLocation(loc));
 
   g.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") openPanel(loc);
+    if (e.key === "Enter") selectLocation(loc);
   });
 
   pinsG.appendChild(g);
@@ -1353,8 +1419,9 @@ let wonCount = 0;
 let lostCount = 0;
 let totalCount = locations.length;
 
-const sortedLocations = [...locations].sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
-summaryGrid.style.setProperty('--rows', Math.ceil(sortedLocations.length / 2));
+const sortedLocations = [...locations].sort((a, b) => a.name.localeCompare(b.name));
+summaryGrid.style.setProperty('--summary-rows', Math.ceil(sortedLocations.length / 2));
+
 sortedLocations.forEach((loc) => {
   if (loc.status === 'won') wonCount++;
   if (loc.status === 'lost') lostCount++;
@@ -1513,7 +1580,7 @@ const backdrop = document.getElementById("backdrop");
 const panelTitle = document.getElementById("panelTitle");
 const panelBody = document.getElementById("panelBody");
 
-const battleOutcomeNote = "The result of this battle affects the strength of the enemy and the forge cost in the surrounding locations.";
+const battleOutcomeNote = "The outcome of this battle affects enemy strength and forge costs in the surrounding locations.";
 
 function openPanel(loc) {
   if (loc.isNext) {
@@ -1539,7 +1606,7 @@ function openPanel(loc) {
     resultText = 'Defeat';
     resultStyle = 'color: var(--purple);';
   } else {
-    resultText = 'Event has not taken place yet';
+    resultText = 'This event has not taken place yet';
   }
 
   let html = `
@@ -1559,7 +1626,7 @@ function openPanel(loc) {
       <div class="faction-list">
         ${loc.factions && loc.factions.length
           ? loc.factions.map(f => `<span class="faction-pill">${f}</span>`).join("")
-          : `<p class="muted">To be decided in a discord poll</p>`}
+          : `<p class="muted">To be decided in a Discord poll</p>`}
       </div>
     </div>
 
@@ -1583,7 +1650,7 @@ function openPanel(loc) {
       <h3>Top Players</h3>
       ${isPlayed && loc.topPlayers && loc.topPlayers.length
         ? `<ol class="player-list">${loc.topPlayers.map(p => `<li><span class="player-name">${p.name}</span><span class="player-stat">${p.stat}</span></li>`).join("")}</ol>`
-        : `<p class="muted">Event has not taken place yet</p>`}
+        : `<p class="muted">This event has not taken place yet</p>`}
     </div>
 
     <hr class="panel-divider">
@@ -1592,7 +1659,7 @@ function openPanel(loc) {
       <h3>Screenshots</h3>
       ${isPlayed && loc.screenshots && loc.screenshots.length
         ? `<div class="screenshot-grid">${loc.screenshots.map(src => `<img src="${src}" alt="Screenshot from ${loc.name}">`).join("")}</div>`
-        : `<p class="muted">Event has not taken place yet</p>`}
+        : `<p class="muted">This event has not taken place yet</p>`}
     </div>
   `;
 
